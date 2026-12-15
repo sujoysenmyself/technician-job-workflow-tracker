@@ -4,14 +4,12 @@
  * Description:       A WordPress plugin for managing service jobs, technician assignments, customizable workflows and job progress.
  * Version:           1.0.0
  * Requires at least: 6.0
- * Tested up to:      6.7
  * Requires PHP:      8.0
  * Author:            Sujoy Sen
  * Author URI:        https://www.linkedin.com/in/sujoy-sen-dev/
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       technician-job-workflow-tracker
- * Domain Path:       /languages
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -777,10 +775,22 @@ function tjwt_maybe_send_notification( $type, $job_id ) {
 		$tech_id = absint( get_post_meta( $job_id, '_tjwt_assigned_tech', true ) );
 		$tech    = get_userdata( $tech_id );
 		if ( $tech && is_email( $tech->user_email ) ) {
+			/* translators: 1: Job code, 2: Job title */
 			$subject = sprintf( __( '[%1$s] New Job Assigned: %2$s', 'technician-job-workflow-tracker' ), $job_code, $job->post_title );
 			$portal  = tjwt_get_portal_url();
 			$message = sprintf(
-				__( 'Hello %1$s,' . "\n\n" . 'You have been assigned to job %2$s (%3$s).' . "\n" . 'Scheduled Date: %4$s' . "\n" . 'Customer: %5$s' . "\n" . 'Address: %6$s' . "\n\n" . 'View details in your Technician Portal: %7$s', 'technician-job-workflow-tracker' ),
+				/* translators: 1: Technician name, 2: Job code, 3: Job title, 4: Scheduled date, 5: Customer name, 6: Service address, 7: Portal URL */
+				__(
+					'Hello %1$s,
+
+You have been assigned to job %2$s (%3$s).
+Scheduled Date: %4$s
+Customer: %5$s
+Address: %6$s
+
+View details in your Technician Portal: %7$s',
+					'technician-job-workflow-tracker'
+				),
 				$tech->display_name,
 				$job_code,
 				$job->post_title,
@@ -796,9 +806,16 @@ function tjwt_maybe_send_notification( $type, $job_id ) {
 	if ( 'completed' === $type && ! empty( $settings['notify_admin_complete'] ) ) {
 		$admin_email = get_option( 'admin_email' );
 		if ( is_email( $admin_email ) ) {
+			/* translators: 1: Job code, 2: Job title */
 			$subject = sprintf( __( '[%1$s] Job Completed: %2$s', 'technician-job-workflow-tracker' ), $job_code, $job->post_title );
 			$message = sprintf(
-				__( 'Job %1$s (%2$s) has been marked as Completed.' . "\n" . 'Customer: %3$s' . "\n" . 'Review in WordPress Admin: %4$s', 'technician-job-workflow-tracker' ),
+				/* translators: 1: Job code, 2: Job title, 3: Customer name, 4: Admin job view URL */
+				__(
+					'Job %1$s (%2$s) has been marked as Completed.
+Customer: %3$s
+Review in WordPress Admin: %4$s',
+					'technician-job-workflow-tracker'
+				),
 				$job_code,
 				$job->post_title,
 				get_post_meta( $job_id, '_tjwt_customer_name', true ),
@@ -1116,7 +1133,9 @@ function tjwt_handle_admin_actions() {
 		} else {
 			$job_id = wp_insert_post( $post_data );
 			update_post_meta( $job_id, '_tjwt_job_code', tjwt_generate_job_code() );
-			tjwt_log_job_history( $job_id, __( 'Job created', 'technician-job-workflow-tracker' ), sprintf( __( 'Status: %s', 'technician-job-workflow-tracker' ), $job_status ) );
+			/* translators: %s: Job status */
+			$tjwt_created_detail = sprintf( __( 'Status: %s', 'technician-job-workflow-tracker' ), $job_status );
+			tjwt_log_job_history( $job_id, __( 'Job created', 'technician-job-workflow-tracker' ), $tjwt_created_detail );
 		}
 
 		update_post_meta( $job_id, '_tjwt_workflow_id', $workflow_id );
@@ -1231,10 +1250,12 @@ function tjwt_handle_admin_actions() {
 				'recorded_at'    => current_time( 'mysql' ),
 			);
 			update_post_meta( $job_id, '_tjwt_customer_confirmation', $confirmation );
+			/* translators: 1: Customer name, 2: Confirmation date */
+			$tjwt_confirm_detail = sprintf( __( 'Confirmed by %1$s on %2$s', 'technician-job-workflow-tracker' ), $confirmation['customer_name'], $confirmation['date'] );
 			tjwt_log_job_history(
 				$job_id,
 				__( 'Customer confirmation recorded', 'technician-job-workflow-tracker' ),
-				sprintf( __( 'Confirmed by %1$s on %2$s', 'technician-job-workflow-tracker' ), $confirmation['customer_name'], $confirmation['date'] )
+				$tjwt_confirm_detail
 			);
 		}
 		wp_safe_redirect( admin_url( 'admin.php?page=tjwt-jobs&action=view&job_id=' . $job_id . '&msg=confirmed' ) );
@@ -1837,7 +1858,12 @@ function tjwt_render_jobs_page() {
 					</div>
 
 					<div class="tjwt-card">
-						<h2 id="tjwt-admin-progress-heading"><?php printf( esc_html__( 'Workflow Progress (%d%%)', 'technician-job-workflow-tracker' ), absint( $progress['percent'] ) ); ?></h2>
+						<h2 id="tjwt-admin-progress-heading">
+							<?php
+							/* translators: %d: Completion percentage */
+							printf( esc_html__( 'Workflow Progress (%d%%)', 'technician-job-workflow-tracker' ), absint( $progress['percent'] ) );
+							?>
+						</h2>
 						<p class="description"><?php esc_html_e( 'As Administrator, you can check or uncheck any technician task step directly below.', 'technician-job-workflow-tracker' ); ?></p>
 						<div class="tjwt-progress-bar"><div id="tjwt-admin-progress-fill" class="tjwt-progress-fill" style="width:<?php echo esc_attr( $progress['percent'] ); ?>%;"></div></div>
 						<ul class="tjwt-checklist-admin">
@@ -1862,7 +1888,12 @@ function tjwt_render_jobs_page() {
 					</div>
 
 					<div class="tjwt-card">
-						<h2><?php printf( esc_html__( 'Uploaded Service Photos (%1$d / %2$d Required)', 'technician-job-workflow-tracker' ), absint( $progress['photo_count'] ), absint( $progress['min_photos'] ) ); ?></h2>
+						<h2>
+							<?php
+							/* translators: 1: Uploaded photo count, 2: Minimum required photo count */
+							printf( esc_html__( 'Uploaded Service Photos (%1$d / %2$d Required)', 'technician-job-workflow-tracker' ), absint( $progress['photo_count'] ), absint( $progress['min_photos'] ) );
+							?>
+						</h2>
 						<?php if ( is_array( $photos ) && ! empty( $photos ) ) : ?>
 							<div class="tjwt-photo-grid">
 								<?php
@@ -2267,7 +2298,12 @@ function tjwt_render_technicians_page() {
 					$t_active    = tjwt_is_technician_active( $edit_tech->ID );
 					?>
 					<div class="tjwt-section-head">
-						<h2><?php printf( esc_html__( 'Edit Technician: %s', 'technician-job-workflow-tracker' ), esc_html( $edit_tech->display_name ) ); ?></h2>
+						<h2>
+							<?php
+							/* translators: %s: Technician display name */
+							printf( esc_html__( 'Edit Technician: %s', 'technician-job-workflow-tracker' ), esc_html( $edit_tech->display_name ) );
+							?>
+						</h2>
 						<a href="<?php echo esc_url( admin_url( 'admin.php?page=tjwt-technicians' ) ); ?>" class="button button-small"><?php esc_html_e( 'Cancel', 'technician-job-workflow-tracker' ); ?></a>
 					</div>
 					<form method="post" action="">
@@ -2343,7 +2379,12 @@ function tjwt_render_technicians_page() {
 								<tr>
 									<td><strong><?php echo esc_html( $tech->display_name ); ?></strong><br><small>@<?php echo esc_html( $tech->user_login ); ?></small></td>
 									<td><?php echo esc_html( $tech->user_email ); ?><br><small><?php echo esc_html( $phone ); ?> <?php echo $specialty ? '• ' . esc_html( $specialty ) : ''; ?></small></td>
-									<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=tjwt-jobs&filter_tech=' . $tech->ID ) ); ?>"><?php printf( esc_html__( '%d Jobs', 'technician-job-workflow-tracker' ), count( $tech_jobs ) ); ?></a></td>
+									<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=tjwt-jobs&filter_tech=' . $tech->ID ) ); ?>">
+										<?php
+										/* translators: %d: Number of assigned jobs */
+										printf( esc_html__( '%d Jobs', 'technician-job-workflow-tracker' ), count( $tech_jobs ) );
+										?>
+									</a></td>
 									<td><span class="tjwt-badge <?php echo $is_active ? 'tjwt-badge-completed' : 'tjwt-badge-cancelled'; ?>"><?php echo $is_active ? esc_html__( 'Active', 'technician-job-workflow-tracker' ) : esc_html__( 'Deactivated', 'technician-job-workflow-tracker' ); ?></span></td>
 									<td>
 										<div class="tjwt-action-btns">
@@ -2624,6 +2665,7 @@ function tjwt_ajax_upload_job_photo() {
 
 	$max_bytes = absint( $settings['max_photo_size_mb'] ) * 1024 * 1024;
 	if ( absint( $_FILES['tjwt_photo']['size'] ) > $max_bytes ) {
+		/* translators: %d: Maximum upload file size in megabytes */
 		wp_send_json_error( array( 'message' => sprintf( __( 'File exceeds maximum size of %d MB.', 'technician-job-workflow-tracker' ), absint( $settings['max_photo_size_mb'] ) ) ), 400 );
 	}
 
@@ -2689,6 +2731,7 @@ function tjwt_ajax_complete_job() {
 		wp_send_json_error(
 			array(
 				'message' => sprintf(
+					/* translators: %d: Minimum required number of service photos */
 					__( 'Photo upload is mandatory: please upload at least %d service photo(s) before completing this job.', 'technician-job-workflow-tracker' ),
 					absint( $progress['min_photos'] )
 				),
@@ -2840,6 +2883,7 @@ function tjwt_render_portal_shortcode() {
 			$missing_reasons[] = __( 'complete all required checklist steps', 'technician-job-workflow-tracker' );
 		}
 		if ( ! $progress['photos_ready'] ) {
+			/* translators: %d: Minimum required number of service photos */
 			$missing_reasons[] = sprintf( __( 'upload at least %d service photo(s)', 'technician-job-workflow-tracker' ), absint( $progress['min_photos'] ) );
 		}
 
@@ -2925,7 +2969,10 @@ function tjwt_render_portal_shortcode() {
 			<div class="tjwt-portal-card">
 				<h3><?php esc_html_e( 'Service Photos (Mandatory)', 'technician-job-workflow-tracker' ); ?></h3>
 				<div id="tjwt-photo-req-banner" class="tjwt-photo-req-banner <?php echo $progress['photos_ready'] ? 'is-satisfied' : ''; ?>">
-					<?php printf( esc_html__( 'Uploaded: %1$d / %2$d mandatory photo(s)', 'technician-job-workflow-tracker' ), absint( $progress['photo_count'] ), absint( $progress['min_photos'] ) ); ?>
+					<?php
+					/* translators: 1: Uploaded photo count, 2: Minimum required photo count */
+					printf( esc_html__( 'Uploaded: %1$d / %2$d mandatory photo(s)', 'technician-job-workflow-tracker' ), absint( $progress['photo_count'] ), absint( $progress['min_photos'] ) );
+					?>
 				</div>
 				<div id="tjwt-portal-photo-grid" class="tjwt-portal-photos">
 					<?php
@@ -2956,7 +3003,10 @@ function tjwt_render_portal_shortcode() {
 						<?php esc_html_e( 'Mark Job as Completed', 'technician-job-workflow-tracker' ); ?>
 					</button>
 					<p id="tjwt-complete-hint" class="tjwt-hint-text" <?php echo $progress['can_complete'] ? 'style="display:none;"' : ''; ?>>
-						<?php echo esc_html( sprintf( __( 'To finish this job: %s.', 'technician-job-workflow-tracker' ), implode( ' ' . __( 'and', 'technician-job-workflow-tracker' ) . ' ', $missing_reasons ) ) ); ?>
+						<?php
+						/* translators: %s: List of remaining requirements to finish the job */
+						echo esc_html( sprintf( __( 'To finish this job: %s.', 'technician-job-workflow-tracker' ), implode( ' ' . __( 'and', 'technician-job-workflow-tracker' ) . ' ', $missing_reasons ) ) );
+						?>
 					</p>
 				</div>
 			<?php endif; ?>
@@ -3019,7 +3069,12 @@ function tjwt_render_portal_shortcode() {
 		<div class="tjwt-portal-topbar">
 			<div>
 				<h2><?php esc_html_e( 'My Assigned Jobs', 'technician-job-workflow-tracker' ); ?></h2>
-				<span class="tjwt-tech-greeting"><?php printf( esc_html__( 'Logged in as %s', 'technician-job-workflow-tracker' ), esc_html( $user->display_name ) ); ?></span>
+				<span class="tjwt-tech-greeting">
+					<?php
+					/* translators: %s: Logged-in user display name */
+					printf( esc_html__( 'Logged in as %s', 'technician-job-workflow-tracker' ), esc_html( $user->display_name ) );
+					?>
+				</span>
 			</div>
 			<a href="<?php echo esc_url( wp_logout_url( get_permalink() ) ); ?>" class="tjwt-btn tjwt-btn-outline"><?php esc_html_e( 'Log Out', 'technician-job-workflow-tracker' ); ?></a>
 		</div>

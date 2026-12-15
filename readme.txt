@@ -2,7 +2,7 @@
 Contributors: sujoysen19
 Tags: field service, job tracker, technician portal, service workflow, work order
 Requires at least: 6.0
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 8.0
 Stable tag: 1.0.0
 License: GPLv2 or later
