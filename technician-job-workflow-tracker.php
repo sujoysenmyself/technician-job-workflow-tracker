@@ -1026,6 +1026,7 @@ function tjwt_handle_admin_actions() {
 		&& 'tjwt-workflows' === $_GET['page']
 		&& 'delete' === $_GET['action']
 		&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'tjwt_delete_workflow_' . absint( $_GET['workflow_id'] ) ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$wf_id = absint( $_GET['workflow_id'] );
 		if ( 'tjwt_workflow' === get_post_type( $wf_id ) ) {
 			wp_delete_post( $wf_id, true );
@@ -1228,6 +1229,7 @@ function tjwt_handle_admin_actions() {
 		&& 'tjwt-jobs' === $_GET['page']
 		&& 'delete' === $_GET['action']
 		&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'tjwt_delete_job_' . absint( $_GET['job_id'] ) ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$job_id = absint( $_GET['job_id'] );
 		if ( 'tjwt_job' === get_post_type( $job_id ) ) {
 			wp_delete_post( $job_id, true );
@@ -1352,6 +1354,7 @@ function tjwt_handle_admin_actions() {
 		&& 'tjwt-technicians' === $_GET['page']
 		&& 'delete_tech' === $_GET['action']
 		&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'tjwt_delete_tech_' . absint( $_GET['tech_id'] ) ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tech_id   = absint( $_GET['tech_id'] );
 		$tech_user = get_userdata( $tech_id );
 
@@ -1362,7 +1365,9 @@ function tjwt_handle_admin_actions() {
 					'post_status'    => 'publish',
 					'posts_per_page' => -1,
 					'fields'         => 'ids',
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 					'meta_key'       => '_tjwt_assigned_tech',
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 					'meta_value'     => $tech_id,
 				)
 			);
@@ -1384,6 +1389,7 @@ function tjwt_handle_admin_actions() {
 		&& 'tjwt-technicians' === $_GET['page']
 		&& 'toggle_status' === $_GET['action']
 		&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'tjwt_toggle_tech_' . absint( $_GET['tech_id'] ) ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tech_id = absint( $_GET['tech_id'] );
 		$current = get_user_meta( $tech_id, '_tjwt_tech_status', true );
 		update_user_meta( $tech_id, '_tjwt_tech_status', ( 'inactive' === $current ) ? 'active' : 'inactive' );
@@ -1497,7 +1503,8 @@ function tjwt_render_overview_page() {
 			</div>
 		</div>
 
-		<?php if ( isset( $_GET['msg'] ) && 'demo_imported' === $_GET['msg'] ) : ?>
+		<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['msg'] ) && 'demo_imported' === $_GET['msg'] ) : ?>
 			<div class="notice notice-success is-dismissible">
 				<p><strong><?php esc_html_e( 'Demo Pack Imported!', 'technician-job-workflow-tracker' ); ?></strong> <?php esc_html_e( 'Created 3 reusable workflows, 2 sample technicians, and 3 assigned sample jobs.', 'technician-job-workflow-tracker' ); ?></p>
 				<?php if ( is_array( $demo_creds ) && ! empty( $demo_creds ) ) : ?>
@@ -1610,9 +1617,11 @@ function tjwt_render_workflows_page() {
 		wp_die( esc_html__( 'Unauthorized access.', 'technician-job-workflow-tracker' ) );
 	}
 
-	$action = isset( $_GET['action'] ) ? sanitize_key( $_GET['action'] ) : 'list';
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : 'list';
 
 	if ( 'edit' === $action ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$wf_id       = isset( $_GET['workflow_id'] ) ? absint( $_GET['workflow_id'] ) : 0;
 		$wf          = $wf_id ? get_post( $wf_id ) : null;
 		$title       = $wf ? $wf->post_title : '';
@@ -1729,7 +1738,8 @@ function tjwt_render_workflows_page() {
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=tjwt-workflows&action=edit' ) ); ?>" class="button button-primary">+ <?php esc_html_e( 'Add New Workflow', 'technician-job-workflow-tracker' ); ?></a>
 		</div>
 
-		<?php if ( isset( $_GET['msg'] ) ) : ?>
+		<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['msg'] ) ) : ?>
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Workflow template updated successfully.', 'technician-job-workflow-tracker' ); ?></p></div>
 		<?php endif; ?>
 
@@ -1778,12 +1788,16 @@ function tjwt_render_jobs_page() {
 		wp_die( esc_html__( 'Unauthorized access.', 'technician-job-workflow-tracker' ) );
 	}
 
-	$action     = isset( $_GET['action'] ) ? sanitize_key( $_GET['action'] ) : 'list';
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$action     = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : 'list';
 	$statuses   = tjwt_get_job_statuses();
 	$priorities = tjwt_get_job_priorities();
 	$techs      = get_users( array( 'role' => 'tjwt_technician' ) );
 
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( 'view' === $action && isset( $_GET['job_id'] ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$job_id = absint( $_GET['job_id'] );
 		$job    = get_post( $job_id );
 		if ( ! $job || 'tjwt_job' !== $job->post_type ) {
@@ -1818,7 +1832,8 @@ function tjwt_render_jobs_page() {
 				</div>
 			</div>
 
-			<?php if ( isset( $_GET['msg'] ) ) : ?>
+			<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( isset( $_GET['msg'] ) ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Job updated successfully.', 'technician-job-workflow-tracker' ); ?></p></div>
 			<?php endif; ?>
 
@@ -1985,6 +2000,7 @@ function tjwt_render_jobs_page() {
 	}
 
 	if ( 'edit' === $action ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$job_id    = isset( $_GET['job_id'] ) ? absint( $_GET['job_id'] ) : 0;
 		$job       = $job_id ? get_post( $job_id ) : null;
 		$workflows = get_posts(
@@ -2106,9 +2122,11 @@ function tjwt_render_jobs_page() {
 		return;
 	}
 
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended
 	$search_q      = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-	$filter_status = isset( $_GET['filter_status'] ) ? sanitize_key( $_GET['filter_status'] ) : '';
+	$filter_status = isset( $_GET['filter_status'] ) ? sanitize_key( wp_unslash( $_GET['filter_status'] ) ) : '';
 	$filter_tech   = isset( $_GET['filter_tech'] ) ? absint( $_GET['filter_tech'] ) : 0;
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 	$args = array(
 		'post_type'      => 'tjwt_job',
@@ -2274,18 +2292,22 @@ function tjwt_render_technicians_page() {
 		wp_die( esc_html__( 'Unauthorized access.', 'technician-job-workflow-tracker' ) );
 	}
 
-	$action       = isset( $_GET['action'] ) ? sanitize_key( $_GET['action'] ) : 'list';
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended
+	$action       = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : 'list';
 	$edit_tech_id = ( 'edit' === $action && isset( $_GET['tech_id'] ) ) ? absint( $_GET['tech_id'] ) : 0;
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	$edit_tech    = $edit_tech_id ? get_userdata( $edit_tech_id ) : null;
 	$techs        = get_users( array( 'role' => 'tjwt_technician' ) );
 	?>
 	<div class="wrap tjwt-wrap">
 		<h1><?php esc_html_e( 'Technician Management', 'technician-job-workflow-tracker' ); ?></h1>
 
-		<?php if ( isset( $_GET['msg'] ) ) : ?>
+		<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['msg'] ) ) : ?>
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Technician updated successfully.', 'technician-job-workflow-tracker' ); ?></p></div>
 		<?php endif; ?>
-		<?php if ( isset( $_GET['err'] ) ) : ?>
+		<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['err'] ) ) : ?>
 			<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'Could not save technician. Please check username/email uniqueness.', 'technician-job-workflow-tracker' ); ?></p></div>
 		<?php endif; ?>
 
@@ -2416,7 +2438,8 @@ function tjwt_render_settings_page() {
 	<div class="wrap tjwt-wrap">
 		<h1><?php esc_html_e( 'Job & Workflow Tracker Settings', 'technician-job-workflow-tracker' ); ?></h1>
 
-		<?php if ( isset( $_GET['msg'] ) && 'saved' === $_GET['msg'] ) : ?>
+		<?php // phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['msg'] ) && 'saved' === $_GET['msg'] ) : ?>
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Settings saved.', 'technician-job-workflow-tracker' ); ?></p></div>
 		<?php elseif ( isset( $_GET['msg'] ) && 'reset_done' === $_GET['msg'] ) : ?>
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'All plugin data has been completely reset to factory defaults.', 'technician-job-workflow-tracker' ); ?></p></div>
@@ -2424,7 +2447,7 @@ function tjwt_render_settings_page() {
 
 		<?php if ( isset( $_GET['err'] ) && 'reset_confirm' === $_GET['err'] ) : ?>
 			<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'Reset cancelled: You must type RESET in the confirmation box to erase all plugin data.', 'technician-job-workflow-tracker' ); ?></p></div>
-		<?php endif; ?>
+		<?php endif; // phpcs:enable WordPress.Security.NonceVerification.Recommended ?>
 
 		<div class="tjwt-card">
 			<h2><?php esc_html_e( 'General & Portal Configuration', 'technician-job-workflow-tracker' ); ?></h2>
@@ -2807,7 +2830,8 @@ function tjwt_render_portal_shortcode() {
 					<h2><?php esc_html_e( 'Technician Portal', 'technician-job-workflow-tracker' ); ?></h2>
 					<p><?php esc_html_e( 'Sign in with your technician credentials to view and complete assigned service jobs.', 'technician-job-workflow-tracker' ); ?></p>
 				</div>
-				<?php if ( isset( $_GET['login'] ) && 'failed' === $_GET['login'] ) : ?>
+				<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				if ( isset( $_GET['login'] ) && 'failed' === $_GET['login'] ) : ?>
 					<div class="tjwt-alert-error tjwt-login-alert">
 						<?php esc_html_e( 'Invalid username or password. Please try again.', 'technician-job-workflow-tracker' ); ?>
 					</div>
@@ -2852,8 +2876,10 @@ function tjwt_render_portal_shortcode() {
 
 	$priorities = tjwt_get_job_priorities();
 
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended
 	if ( isset( $_GET['tjwt_job_id'] ) || isset( $_GET['swm_job_id'] ) ) {
 		$job_id = isset( $_GET['tjwt_job_id'] ) ? absint( $_GET['tjwt_job_id'] ) : absint( $_GET['swm_job_id'] );
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$job    = get_post( $job_id );
 		if ( ! $job || 'tjwt_job' !== $job->post_type ) {
 			return '<div class="tjwt-portal-wrap"><p class="tjwt-alert-error">' . esc_html__( 'Job not found.', 'technician-job-workflow-tracker' ) . '</p></div>';
