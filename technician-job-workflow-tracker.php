@@ -1,7 +1,6 @@
 <?php
 /**
  * Plugin Name:       Technician Job & Workflow Tracker
- * Plugin URI:        https://wordpress.org/plugins/technician-job-workflow-tracker/
  * Description:       A WordPress plugin for managing service jobs, technician assignments, customizable workflows and job progress.
  * Version:           1.0.0
  * Requires at least: 6.0
@@ -25,7 +24,7 @@ define( 'TJWT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'TJWT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 
 /**
- * Add Settings quick link on Plugins list screen.
+ * Add Dashboard & Settings quick links on Plugins list screen.
  */
 function tjwt_plugin_action_links( $links ) {
 	$settings_link = '<a href="' . esc_url( admin_url( 'admin.php?page=tjwt-settings' ) ) . '">' . esc_html__( 'Settings', 'technician-job-workflow-tracker' ) . '</a>';
@@ -139,6 +138,7 @@ function tjwt_purge_all_plugin_data( $remove_technicians = false ) {
 
 	delete_option( 'tjwt_settings' );
 	delete_option( 'tjwt_job_sequence' );
+	delete_transient( 'tjwt_demo_pack_credentials' );
 }
 
 /**
@@ -332,11 +332,11 @@ function tjwt_get_field_types() {
 }
 
 /**
- * Industry Starter Workflow Templates (1-Click Import in Admin)
+ * Industry Starter Workflow Templates (1-Click Import in Admin & Demo Pack)
  */
 function tjwt_get_starter_templates() {
 	return array(
-		'ac_servicing' => array(
+		'ac_servicing'    => array(
 			'title'       => __( 'AC Servicing & Gas Check', 'technician-job-workflow-tracker' ),
 			'description' => __( 'Standard preventive maintenance, filter wash, electrical inspection, and cooling performance check.', 'technician-job-workflow-tracker' ),
 			'steps'       => array(
@@ -427,7 +427,7 @@ function tjwt_get_starter_templates() {
 				),
 			),
 		),
-		'cctv_install' => array(
+		'cctv_install'    => array(
 			'title'       => __( 'CCTV Camera Installation & Setup', 'technician-job-workflow-tracker' ),
 			'description' => __( 'Camera mounting, cabling, DVR/NVR configuration, and mobile remote viewing setup.', 'technician-job-workflow-tracker' ),
 			'steps'       => array(
@@ -465,6 +465,189 @@ function tjwt_get_starter_templates() {
 			),
 		),
 	);
+}
+
+/**
+ * Import Full Demo Pack (3 Workflows + 2 Sample Technicians + 3 Assigned Sample Jobs)
+ */
+function tjwt_import_full_demo_pack() {
+	$templates = tjwt_get_starter_templates();
+	$wf_ids    = array();
+
+	// 1. Create the 3 Starter Workflows
+	foreach ( $templates as $tkey => $tpl ) {
+		$wf_id = wp_insert_post(
+			array(
+				'post_title'   => $tpl['title'],
+				'post_content' => $tpl['description'],
+				'post_type'    => 'tjwt_workflow',
+				'post_status'  => 'publish',
+			)
+		);
+		if ( $wf_id && ! is_wp_error( $wf_id ) ) {
+			update_post_meta( $wf_id, '_tjwt_workflow_steps', $tpl['steps'] );
+			update_post_meta( $wf_id, '_tjwt_workflow_fields', $tpl['fields'] );
+			$wf_ids[ $tkey ] = $wf_id;
+		}
+	}
+
+	// 2. Create 2 Sample Technicians with secure random passwords
+	$sample_tech_defs = array(
+		'tech1' => array(
+			'base_user' => 'rahul.tech',
+			'email'     => 'rahul.tech@example.com',
+			'name'      => 'Rahul Verma',
+			'phone'     => '+91 98320 11223',
+			'specialty' => 'HVAC & Plumbing',
+		),
+		'tech2' => array(
+			'base_user' => 'amit.tech',
+			'email'     => 'amit.tech@example.com',
+			'name'      => 'Amit Sharma',
+			'phone'     => '+91 98320 44110',
+			'specialty' => 'CCTV & Electrical',
+		),
+	);
+
+	$created_techs = array();
+	foreach ( $sample_tech_defs as $skey => $tdef ) {
+		$username = $tdef['base_user'];
+		$email    = $tdef['email'];
+		$suffix   = 1;
+		while ( username_exists( $username ) ) {
+			$username = $tdef['base_user'] . $suffix;
+			$suffix++;
+		}
+		$esuffix = 1;
+		while ( email_exists( $email ) ) {
+			$email = str_replace( '@', '+' . $esuffix . '@', $tdef['email'] );
+			$esuffix++;
+		}
+
+		$password = wp_generate_password( 12, true, false );
+		$uid      = wp_create_user( $username, $password, $email );
+		if ( ! is_wp_error( $uid ) ) {
+			wp_update_user(
+				array(
+					'ID'           => $uid,
+					'display_name' => $tdef['name'],
+					'first_name'   => $tdef['name'],
+					'role'         => 'tjwt_technician',
+				)
+			);
+			update_user_meta( $uid, '_tjwt_tech_phone', $tdef['phone'] );
+			update_user_meta( $uid, '_tjwt_tech_specialty', $tdef['specialty'] );
+			update_user_meta( $uid, '_tjwt_tech_status', 'active' );
+
+			$created_techs[ $skey ] = array(
+				'id'       => $uid,
+				'name'     => $tdef['name'],
+				'username' => $username,
+				'password' => $password,
+			);
+		}
+	}
+
+	// 3. Create 3 Assigned Sample Service Jobs linked to the workflows & technicians
+	$tech1_id = isset( $created_techs['tech1']['id'] ) ? $created_techs['tech1']['id'] : 0;
+	$tech2_id = isset( $created_techs['tech2']['id'] ) ? $created_techs['tech2']['id'] : 0;
+
+	$sample_jobs = array(
+		array(
+			'title'        => 'Annual Split AC Service - 2 Units',
+			'wf_key'       => 'ac_servicing',
+			'priority'     => 'high',
+			'customer'     => 'Ananya Chatterjee',
+			'phone'        => '+91 98001 44556',
+			'email'        => 'ananya.c@example.com',
+			'address'      => 'Flat 4B, Greenview Residency, Sevoke Road',
+			'date'         => current_time( 'Y-m-d' ),
+			'tech_id'      => $tech1_id,
+			'notes'        => 'Customer prefers morning visit before 12 PM. Carry R32 refrigerant cylinder.',
+			'custom_vals'  => array(
+				'ac_brand'           => 'Daikin',
+				'ac_units'           => '2',
+				'customer_complaint' => 'Low cooling in bedroom unit and minor water dripping.',
+			),
+		),
+		array(
+			'title'        => 'Kitchen & Main Bathroom Pipe Leak Repair',
+			'wf_key'       => 'plumbing_repair',
+			'priority'     => 'urgent',
+			'customer'     => 'Debashis Roy',
+			'phone'        => '+91 98301 77889',
+			'email'        => 'debashis.r@example.com',
+			'address'      => '18/2 Hill Cart Road, Near City Centre',
+			'date'         => current_time( 'Y-m-d' ),
+			'tech_id'      => $tech1_id,
+			'notes'        => 'Concealed joint seepage behind sink cabinet. Bring 1-inch CPVC couplers.',
+			'custom_vals'  => array(
+				'pipe_material'    => 'CPVC',
+				'fixture_location' => 'Ground Floor Kitchen Sink',
+			),
+		),
+		array(
+			'title'        => 'Shop Perimeter 4-Cam IP CCTV Setup',
+			'wf_key'       => 'cctv_install',
+			'priority'     => 'normal',
+			'customer'     => 'Vikram Sen',
+			'phone'        => '+91 97330 88990',
+			'email'        => 'vikram.sen@example.com',
+			'address'      => 'Shop 12, Bidhan Market Main Lane',
+			'date'         => gmdate( 'Y-m-d', strtotime( '+1 day', current_time( 'timestamp' ) ) ),
+			'tech_id'      => $tech2_id,
+			'notes'        => 'Configure remote mobile app viewing on owner phone after NVR setup.',
+			'custom_vals'  => array(
+				'camera_count' => '4',
+				'system_type'  => 'IP PoE (NVR)',
+			),
+		),
+	);
+
+	foreach ( $sample_jobs as $sjob ) {
+		$wf_id = isset( $wf_ids[ $sjob['wf_key'] ] ) ? $wf_ids[ $sjob['wf_key'] ] : 0;
+		if ( ! $wf_id ) {
+			continue;
+		}
+
+		$jid = wp_insert_post(
+			array(
+				'post_title'  => $sjob['title'],
+				'post_type'   => 'tjwt_job',
+				'post_status' => 'publish',
+			)
+		);
+
+		if ( $jid && ! is_wp_error( $jid ) ) {
+			$status = $sjob['tech_id'] > 0 ? 'assigned' : 'new';
+			update_post_meta( $jid, '_tjwt_job_code', tjwt_generate_job_code() );
+			update_post_meta( $jid, '_tjwt_workflow_id', $wf_id );
+			update_post_meta( $jid, '_tjwt_job_priority', $sjob['priority'] );
+			update_post_meta( $jid, '_tjwt_customer_name', $sjob['customer'] );
+			update_post_meta( $jid, '_tjwt_customer_phone', $sjob['phone'] );
+			update_post_meta( $jid, '_tjwt_customer_email', $sjob['email'] );
+			update_post_meta( $jid, '_tjwt_service_address', $sjob['address'] );
+			update_post_meta( $jid, '_tjwt_scheduled_date', $sjob['date'] );
+			update_post_meta( $jid, '_tjwt_assigned_tech', $sjob['tech_id'] );
+			update_post_meta( $jid, '_tjwt_job_notes', $sjob['notes'] );
+			update_post_meta( $jid, '_tjwt_job_status', $status );
+
+			$wf_steps = get_post_meta( $wf_id, '_tjwt_workflow_steps', true );
+			update_post_meta( $jid, '_tjwt_job_steps', is_array( $wf_steps ) ? $wf_steps : array() );
+			update_post_meta( $jid, '_tjwt_completed_steps', array() );
+			update_post_meta( $jid, '_tjwt_custom_field_values', $sjob['custom_vals'] );
+
+			tjwt_log_job_history( $jid, __( 'Sample job created via Demo Pack', 'technician-job-workflow-tracker' ) );
+			if ( $sjob['tech_id'] > 0 ) {
+				$tuser = get_userdata( $sjob['tech_id'] );
+				tjwt_log_job_history( $jid, __( 'Technician assigned', 'technician-job-workflow-tracker' ), $tuser ? $tuser->display_name : '' );
+			}
+		}
+	}
+
+	if ( ! empty( $created_techs ) ) {
+		set_transient( 'tjwt_demo_pack_credentials', $created_techs, 15 * MINUTE_IN_SECONDS );
+	}
 }
 
 function tjwt_generate_job_code() {
@@ -723,6 +906,7 @@ function tjwt_enqueue_admin_assets( $hook ) {
 			'i18n'        => array(
 				'confirmDelete'   => __( 'Are you sure you want to delete this item? This action cannot be undone.', 'technician-job-workflow-tracker' ),
 				'confirmReset'    => __( 'WARNING: This will permanently erase ALL workflows, jobs, uploaded job photos, logs, and settings! Are you absolutely sure?', 'technician-job-workflow-tracker' ),
+				'confirmDemoPack' => __( 'Import the Full Demo Pack (3 Workflows + 2 Sample Technicians + 3 Assigned Sample Jobs)?', 'technician-job-workflow-tracker' ),
 				'stepPlaceholder' => __( 'Describe workflow step...', 'technician-job-workflow-tracker' ),
 				'requiredLabel'   => __( 'Required', 'technician-job-workflow-tracker' ),
 			),
@@ -739,29 +923,13 @@ function tjwt_handle_admin_actions() {
 		return;
 	}
 
-	// Import 1-Click Starter Workflow Template
-	if ( isset( $_GET['page'], $_GET['action'], $_GET['template'], $_GET['_wpnonce'] )
-		&& 'tjwt-workflows' === $_GET['page']
-		&& 'import_starter' === $_GET['action']
-		&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'tjwt_import_starter_' . sanitize_key( $_GET['template'] ) ) ) {
-		$tpl_key   = sanitize_key( $_GET['template'] );
-		$templates = tjwt_get_starter_templates();
-		if ( isset( $templates[ $tpl_key ] ) ) {
-			$tpl   = $templates[ $tpl_key ];
-			$wf_id = wp_insert_post(
-				array(
-					'post_title'   => $tpl['title'],
-					'post_content' => $tpl['description'],
-					'post_type'    => 'tjwt_workflow',
-					'post_status'  => 'publish',
-				)
-			);
-			if ( $wf_id && ! is_wp_error( $wf_id ) ) {
-				update_post_meta( $wf_id, '_tjwt_workflow_steps', $tpl['steps'] );
-				update_post_meta( $wf_id, '_tjwt_workflow_fields', $tpl['fields'] );
-			}
-		}
-		wp_safe_redirect( admin_url( 'admin.php?page=tjwt-workflows&msg=imported' ) );
+	// Import Full Demo Pack (3 Workflows + 2 Sample Technicians + 3 Assigned Sample Jobs)
+	if ( isset( $_GET['page'], $_GET['action'], $_GET['_wpnonce'] )
+		&& 'tjwt-dashboard' === $_GET['page']
+		&& 'import_demo_pack' === $_GET['action']
+		&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'tjwt_import_demo_pack' ) ) {
+		tjwt_import_full_demo_pack();
+		wp_safe_redirect( admin_url( 'admin.php?page=tjwt-dashboard&msg=demo_imported' ) );
 		exit;
 	}
 
@@ -1289,6 +1457,11 @@ function tjwt_render_overview_page() {
 	$statuses    = tjwt_get_job_statuses();
 	$priorities  = tjwt_get_job_priorities();
 	$portal_url  = tjwt_get_portal_url();
+	$demo_url    = wp_nonce_url( admin_url( 'admin.php?page=tjwt-dashboard&action=import_demo_pack' ), 'tjwt_import_demo_pack' );
+	$demo_creds  = get_transient( 'tjwt_demo_pack_credentials' );
+	if ( $demo_creds ) {
+		delete_transient( 'tjwt_demo_pack_credentials' );
+	}
 	?>
 	<div class="wrap tjwt-wrap">
 		<div class="tjwt-header-bar">
@@ -1297,10 +1470,29 @@ function tjwt_render_overview_page() {
 				<?php if ( $portal_url ) : ?>
 					<a href="<?php echo esc_url( $portal_url ); ?>" target="_blank" rel="noopener noreferrer" class="button"><?php esc_html_e( 'Open Technician Portal', 'technician-job-workflow-tracker' ); ?> &nearr;</a>
 				<?php endif; ?>
+				<a href="<?php echo esc_url( $demo_url ); ?>" id="tjwt-import-demo-pack-btn" class="button"><?php esc_html_e( 'Import Demo Pack', 'technician-job-workflow-tracker' ); ?></a>
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=tjwt-workflows&action=edit' ) ); ?>" class="button button-secondary">+ <?php esc_html_e( 'Create Workflow', 'technician-job-workflow-tracker' ); ?></a>
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=tjwt-jobs&action=edit' ) ); ?>" class="button button-primary">+ <?php esc_html_e( 'Create Job', 'technician-job-workflow-tracker' ); ?></a>
 			</div>
 		</div>
+
+		<?php if ( isset( $_GET['msg'] ) && 'demo_imported' === $_GET['msg'] ) : ?>
+			<div class="notice notice-success is-dismissible">
+				<p><strong><?php esc_html_e( 'Demo Pack Imported!', 'technician-job-workflow-tracker' ); ?></strong> <?php esc_html_e( 'Created 3 reusable workflows, 2 sample technicians, and 3 assigned sample jobs.', 'technician-job-workflow-tracker' ); ?></p>
+				<?php if ( is_array( $demo_creds ) && ! empty( $demo_creds ) ) : ?>
+					<p><strong><?php esc_html_e( 'Generated Sample Technician Logins (save these now):', 'technician-job-workflow-tracker' ); ?></strong></p>
+					<ul style="list-style: disc; margin-left: 20px;">
+						<?php foreach ( $demo_creds as $dc ) : ?>
+							<li>
+								<strong><?php echo esc_html( $dc['name'] ); ?></strong> &mdash;
+								<?php esc_html_e( 'Username:', 'technician-job-workflow-tracker' ); ?> <code><?php echo esc_html( $dc['username'] ); ?></code> |
+								<?php esc_html_e( 'Password:', 'technician-job-workflow-tracker' ); ?> <code><?php echo esc_html( $dc['password'] ); ?></code>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
 
 		<?php if ( ! $portal_url ) : ?>
 			<div class="notice notice-info">
@@ -1309,7 +1501,7 @@ function tjwt_render_overview_page() {
 					printf(
 						wp_kses(
 							/* translators: %s: settings URL */
-							__( '<strong>Setup Tip:</strong> Create a page with the <code>[service_job_portal]</code> shortcode and select it in <a href="%s">Job Tracker &rarr; Settings</a> so technicians have a direct login portal.', 'technician-job-workflow-tracker' ),
+							__( '<strong>Setup Tip:</strong> Create a page with the <code>[technician_job_portal]</code> shortcode and select it in <a href="%s">Job Tracker &rarr; Settings</a> so technicians have a direct login portal.', 'technician-job-workflow-tracker' ),
 							array(
 								'strong' => array(),
 								'code'   => array(),
@@ -1349,7 +1541,7 @@ function tjwt_render_overview_page() {
 		<div class="tjwt-card">
 			<h2><?php esc_html_e( 'Recent Jobs', 'technician-job-workflow-tracker' ); ?></h2>
 			<?php if ( empty( $recent_jobs ) ) : ?>
-				<p><?php esc_html_e( 'No jobs created yet. Create a workflow template (or import a 1-click starter template under Workflows), then dispatch your first service job.', 'technician-job-workflow-tracker' ); ?></p>
+				<p><?php esc_html_e( 'No jobs created yet. Click "Import Demo Pack" above to populate 3 sample workflows, 2 technicians, and 3 assigned jobs in one click—or create your own workflow template first.', 'technician-job-workflow-tracker' ); ?></p>
 			<?php else : ?>
 				<table class="wp-list-table widefat fixed striped">
 					<thead>
@@ -1509,7 +1701,6 @@ function tjwt_render_workflows_page() {
 			'order'          => 'ASC',
 		)
 	);
-	$starters  = tjwt_get_starter_templates();
 	?>
 	<div class="wrap tjwt-wrap">
 		<div class="tjwt-header-bar">
@@ -1517,15 +1708,13 @@ function tjwt_render_workflows_page() {
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=tjwt-workflows&action=edit' ) ); ?>" class="button button-primary">+ <?php esc_html_e( 'Add New Workflow', 'technician-job-workflow-tracker' ); ?></a>
 		</div>
 
-		<?php if ( isset( $_GET['msg'] ) && 'imported' === $_GET['msg'] ) : ?>
-			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Starter workflow template imported! You can customize its steps or fields anytime.', 'technician-job-workflow-tracker' ); ?></p></div>
-		<?php elseif ( isset( $_GET['msg'] ) ) : ?>
+		<?php if ( isset( $_GET['msg'] ) ) : ?>
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Workflow template updated successfully.', 'technician-job-workflow-tracker' ); ?></p></div>
 		<?php endif; ?>
 
 		<div class="tjwt-card">
 			<?php if ( empty( $workflows ) ) : ?>
-				<p><?php esc_html_e( 'No workflow templates found yet. Create your own from scratch or import a 1-click starter template below:', 'technician-job-workflow-tracker' ); ?></p>
+				<p><?php esc_html_e( 'No workflow templates found yet. Click "+ Add New Workflow" above or use "Import Demo Pack" on the Overview page.', 'technician-job-workflow-tracker' ); ?></p>
 			<?php else : ?>
 				<table class="wp-list-table widefat fixed striped">
 					<thead>
@@ -1558,24 +1747,6 @@ function tjwt_render_workflows_page() {
 					</tbody>
 				</table>
 			<?php endif; ?>
-		</div>
-
-		<div class="tjwt-card">
-			<h2><?php esc_html_e( '1-Click Starter Workflow Templates', 'technician-job-workflow-tracker' ); ?></h2>
-			<p class="description"><?php esc_html_e( 'Quickly import ready-made industry checklists and custom fields, then tailor them to your business.', 'technician-job-workflow-tracker' ); ?></p>
-			<div class="tjwt-starter-grid">
-				<?php
-				foreach ( $starters as $skey => $stpl ) :
-					$import_url = wp_nonce_url( admin_url( 'admin.php?page=tjwt-workflows&action=import_starter&template=' . $skey ), 'tjwt_import_starter_' . $skey );
-					?>
-					<div class="tjwt-starter-card">
-						<h4><?php echo esc_html( $stpl['title'] ); ?></h4>
-						<p><?php echo esc_html( $stpl['description'] ); ?></p>
-						<small><?php printf( esc_html__( '%1$d Steps • %2$d Custom Fields', 'technician-job-workflow-tracker' ), count( $stpl['steps'] ), count( $stpl['fields'] ) ); ?></small><br><br>
-						<a href="<?php echo esc_url( $import_url ); ?>" class="button button-secondary"><?php esc_html_e( '+ Import Template', 'technician-job-workflow-tracker' ); ?></a>
-					</div>
-				<?php endforeach; ?>
-			</div>
 		</div>
 	</div>
 	<?php
@@ -2252,12 +2423,12 @@ function tjwt_render_settings_page() {
 						<th><label for="portal_page_id"><?php esc_html_e( 'Technician Portal Page', 'technician-job-workflow-tracker' ); ?></label></th>
 						<td>
 							<select id="portal_page_id" name="portal_page_id">
-								<option value="0"><?php esc_html_e( '-- Select Page with [service_job_portal] --', 'technician-job-workflow-tracker' ); ?></option>
+								<option value="0"><?php esc_html_e( '-- Select Page with [technician_job_portal] --', 'technician-job-workflow-tracker' ); ?></option>
 								<?php foreach ( $pages as $p ) : ?>
 									<option value="<?php echo esc_attr( $p->ID ); ?>" <?php selected( $settings['portal_page_id'], $p->ID ); ?>><?php echo esc_html( $p->post_title ); ?></option>
 								<?php endforeach; ?>
 							</select>
-							<p class="description"><?php esc_html_e( 'Place the [service_job_portal] shortcode on the selected page.', 'technician-job-workflow-tracker' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Place the [technician_job_portal] shortcode on the selected page.', 'technician-job-workflow-tracker' ); ?></p>
 						</td>
 					</tr>
 					<tr>

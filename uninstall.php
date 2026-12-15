@@ -67,5 +67,6 @@ if ( ! empty( $tjwt_settings['delete_data_uninstall'] ) ) {
 
 	delete_option( 'tjwt_settings' );
 	delete_option( 'tjwt_job_sequence' );
+	delete_transient( 'tjwt_demo_pack_credentials' );
 	remove_role( 'tjwt_technician' );
 }

@@ -47,7 +47,3 @@
 .tjwt-action-btns { display: flex; gap: 4px; flex-wrap: wrap; }
 .tjwt-btn-danger-link { color: #b32d2e !important; border-color: #b32d2e !important; }
 .tjwt-btn-danger-solid { background: #d63638 !important; border-color: #d63638 !important; color: #fff !important; }
-.tjwt-starter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 14px; }
-.tjwt-starter-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; }
-.tjwt-starter-card h4 { margin: 0 0 8px; font-size: 15px; color: #0f172a; }
-.tjwt-starter-card p { margin: 0 0 10px; font-size: 13px; color: #475569; }

@@ -7,6 +7,12 @@ jQuery(function ($) {
 		}
 	});
 
+	$(document).on("click", "#tjwt-import-demo-pack-btn", function (e) {
+		if (!window.confirm(tjwtAdminData.i18n.confirmDemoPack)) {
+			e.preventDefault();
+		}
+	});
+
 	$(document).on("submit", "#tjwt-reset-plugin-form", function (e) {
 		if (!window.confirm(tjwtAdminData.i18n.confirmReset)) {
 			e.preventDefault();

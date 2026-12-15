@@ -1,5 +1,5 @@
 === Technician Job & Workflow Tracker ===
-Contributors: sujoysen
+Contributors: sujoysen19
 Tags: field service, job tracker, technician portal, service workflow, work order
 Requires at least: 6.0
 Tested up to: 6.7
@@ -14,7 +14,7 @@ Manage service jobs, technician assignments, customizable step-by-step workflows
 **Technician Job & Workflow Tracker** is a standalone field service and work order management plugin built natively for WordPress. Designed for HVAC/AC servicing, plumbing, CCTV installation, electrical repair, appliance maintenance, home cleaning, and IT support businesses, it connects your office dispatchers with field technicians without requiring external SaaS subscriptions or third-party APIs.
 
 = Key Features =
-* **Reusable Workflow Templates & 1-Click Starter Packs:** Build unlimited service checklists with step reordering, required/optional flags, or import ready-made starter templates (AC Servicing, Plumbing, CCTV Installation) in one click.
+* **Reusable Workflow Templates & 1-Click Demo Pack:** Build unlimited service checklists with step reordering and required/optional flags, or click **Import Demo Pack** on the Overview dashboard to populate 3 sample workflows, 2 technicians, and 3 assigned jobs in one click.
 * **Dynamic Custom Fields Per Workflow:** Capture service-specific details using 7 field types (Text, Textarea, Number, Date, Email, Select Dropdown, Checkbox).
 * **Complete Job Dispatching & Priority Tracking:** Assign technicians, set job priorities (Low, Normal, High, Urgent), filter/search jobs, and export records to CSV.
 * **Mobile-First Frontend Technician Portal (`[technician_job_portal]`):** Technicians log into a clean, responsive portal restricted strictly to their assigned jobs—never exposing `wp-admin`.
@@ -39,8 +39,8 @@ No. All workflows, jobs, technician accounts, uploaded service photos, and audit
 Go to **Job Tracker -> Settings**. You can enable **Remove all plugin data when uninstalled** or use the **Reset Plugin Data (Fresh Start)** tool at the bottom of the Settings page.
 
 == Screenshots ==
-1. Service Overview dashboard with live job statistics and recent jobs.
-2. Reusable Workflow Template builder with step ordering, custom fields, and 1-click starter packs.
+1. Service Overview dashboard with live job statistics, 1-click Demo Pack importer, and recent jobs.
+2. Reusable Workflow Template builder with step ordering and custom fields.
 3. Service Job detail view with interactive admin step controls, photo gallery, and chronological audit log.
 4. Mobile-friendly frontend Technician Portal login and active job checklist.
 
