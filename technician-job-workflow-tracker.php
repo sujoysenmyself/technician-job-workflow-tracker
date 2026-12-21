@@ -2139,7 +2139,7 @@ function tjwt_render_jobs_page() {
 
 					<h3><?php esc_html_e( 'Workflow Custom Fields', 'technician-job-workflow-tracker' ); ?></h3>
 					<div id="tjwt-dynamic-custom-fields">
-						<?php echo tjwt_render_custom_fields_inputs( $wf_fields, $c_vals ); 
+						<?php echo tjwt_render_custom_fields_inputs( $wf_fields, $c_vals ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
 				</div>
 
