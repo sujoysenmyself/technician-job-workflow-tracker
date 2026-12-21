@@ -25,7 +25,7 @@ Manage service jobs, technician assignments, customizable step-by-step workflows
 == Installation ==
 1. Upload the `technician-job-workflow-tracker` folder to `/wp-content/plugins/` or upload `technician-job-workflow-tracker.zip` via **Plugins -> Add New -> Upload Plugin**.
 2. Activate the plugin through the **Plugins** menu in WordPress.
-3. Create a new WordPress Page (for example, "Technician Portal"), add the `[technician_job_portal]` shortcode (or `[service_job_portal]`), and publish the page.
+3. Create a new WordPress Page (for example, "Technician Portal"), add the `[technician_job_portal]` shortcode, and publish the page.
 4. Go to **Job Tracker -> Settings**, select your Technician Portal page, configure your Job ID prefix and photo requirements, and click **Save Settings**.
 
 == Frequently Asked Questions ==
